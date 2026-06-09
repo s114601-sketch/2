@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>世界遊戲大全51風格 - 雙人快艇骰子(寬版優化)</title>
+    <style>
+        :root {
+            --bg-color: #161a22;
+            --container-bg: #222a36;
+            --text-color: #ffffff;
+            --text-secondary: #8e9cae;
+            
+            /* 雙人主題色（經典 Switch 紅藍） */
+            --p1-color: #00b4d8; 
+            --p1-light: rgba(0, 180, 216, 0.15);
+            --p2-color: #ff4757;
+            --p2-light: rgba(255, 71, 87, 0.15);
+            
+            --dice-bg: #ffffff;
+            --dice-shadow: rgba(0, 0, 0, 0.4);
+            --keep-border: #ffa502;
+        }
+
+        body {
+            font-family: "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+        }
+
+        h1 {
+            margin: 5px 0 0 0;
+            font-size: 28px;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        /* 頂部橫幅隨整體加寬調整 */
+        .turn-indicator {
+            width: 100%;
+            max-width: 1050px;
+            background-color: var(--container-bg);
+            border-radius: 12px;
+            padding: 14px 0;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            border-bottom: 5px solid #ccc;
+            box-sizing: border-box;
+        }
+        .turn-indicator.p1-active { border-color: var(--p1-color); color: var(--p1-color); }
+        .turn-indicator.p2-active { border-color: var(--p2-color); color: var(--p2-color); }
+
+        /* 主佈局加寬至 1050px */
+        .game-layout {
+            display: flex;
+            flex-direction: row;
+            gap: 25px;
+            max-width: 1050px;
+            width: 100%;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        /* 左側控制區：大幅增加寬度以配合大骰子 */
+        .control-pane {
+            flex: 1.1;
+            background-color: var(--container-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-width: 510px; /* 從 340px 增加到 510px，完美包覆大骰子陣列 */
+            box-sizing: border-box;
+        }
+
+        .info-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            font-size: 16px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+        }
+
+        /* 骰子與間距優化 */
+        .dice-area {
+            display: flex;
+            gap: 12px; /* 微調間距 */
+            margin: 30px 0;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .die-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        /* 骰子本體維持高清放大 (82px) */
+        .die {
+            width: 82px;
+            height: 82px;
+            background-color: var(--dice-bg);
+            border-radius: 16px;
+            box-shadow: 0 6px 12px var(--dice-shadow);
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 4px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .die-box.kept .die {
+            background-color: #4a5568;
+            border-color: var(--keep-border);
+            transform: translateY(-8px);
+        }
+
+        .keep-badge {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--text-secondary);
+            background-color: rgba(255,255,255,0.08);
+            padding: 2px 6px;
+            border-radius: 4px;
+            visibility: hidden;
+        }
+
+        .die-box.kept .keep-badge {
+            visibility: visible;
+            color: var(--keep-border);
+            background-color: rgba(255, 165, 2, 0.15);
+        }
+
+        .action-btn {
+            color: white;
+            border: none;
+            padding: 15px 0;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 90%;
+            margin-top: 15px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        .action-btn.p1-btn {
+            background-color: var(--p1-color);
+            box-shadow: 0 5px 15px rgba(0, 180, 216, 0.4);
+        }
+        .action-btn.p2-btn {
+            background-color: var(--p2-color);
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+        }
+
+        .action-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .action-btn:disabled {
+            background-color: #4a5568;
+            color: #718096;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* 右側計分板：同步微調寬度達到對稱視覺 */
+        .score-pane {
+            flex: 1.1;
+            background-color: var(--container-bg);
+            padding: 15px;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            min-width: 450px;
+            box-sizing: border-box;
+        }
+
+        .score-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .score-table th, .score-table td {
+            padding: 8px 10px;
+            vertical-align: middle;
+        }
+
+        .score-table th {
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .score-row {
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+
+        .category-name {
+            font-weight: bold;
+            font-size: 14px;
+            display: block;
+        }
+
+        .category-desc {
+            font-size: 11px;
+            color: var(--text-secondary);
+            display: block;
+        }
+
+        .score-col {
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            width: 80px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        /* 輪到特定玩家時的可點擊視覺反饋 */
+        .p1-turn-active .score-col.p1-col.clickable {
+            cursor: pointer;
+            background-color: rgba(0, 180, 216, 0.05);
+        }
+        .p1-turn-active .score-col.p1-col.clickable:hover {
+            background-color: rgba(0, 180, 216, 0.25);
+            color: #fff !important;
+        }
+
+        .p2-turn-active .score-col.p2-col.clickable {
+            cursor: pointer;
+            background-color: rgba(255, 71, 87, 0.05);
+        }
+        .p2-turn-active .score-col.p2-col.clickable:hover {
+            background-color: rgba(255, 71, 87, 0.25);
+            color: #fff !important;
+        }
+
+        .score-col.preview-p1 { color: rgba(0, 180, 216, 0.45); }
+        .score-col.preview-p2 { color: rgba(255, 71, 87, 0.45); }
+        .score-col.fixed-p1 { color: #fff; background-color: rgba(0, 180, 216, 0.4) !important; }
+        .score-col.fixed-p2 { color: #fff; background-color: rgba(255, 71, 87, 0.4) !important; }
+
+        .special-row {
+            background-color: rgba(0,0,0,0.2);
+            font-weight: bold;
+        }
+        .special-row .category-desc { color: #5b6777; }
+
+        /* ── 響應式佈局優化 ── */
+        /* 平板或中等螢幕：改為上下排列，寬度填滿 */
+        @media (max-width: 1020px) {
+            .game-layout {
+                flex-direction: column;
+                align-items: center;
+            }
+            .control-pane, .score-pane {
+                width: 100%;
+                max-width: 600px;
+                min-width: unset;
+            }
+        }
+
+        /* 手機窄螢幕：微調骰子尺寸防止畫面被撐開 */
+        @media (max-width: 550px) {
+            .die {
+                width: 62px;
+                height: 62px;
+                border-radius: 12px;
+            }
+            .dice-area {
+                gap: 8px;
+            }
+            .score-pane {
+                padding: 10px;
+            }
+            .score-col {
+                width: 65px;
+                font-size: 14px;
+            }
+        }
+
+        /* 結束彈窗 */
+        #game-over-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.85);
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .modal-content {
+            background-color: var(--container-bg);
+            padding: 35px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-width: 420px;
+            width: 85%;
+        }
+
+        .modal-winner {
+            font-size: 26px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .modal-scores {
+            display: flex;
+            justify-http-content: space-around;
+            justify-content: space-around;
+            margin: 20px 0;
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>快艇骰子 <span style="font-size:20px; vertical-align:middle; color:#ff4757;">VS</span></h1>
+    <div class="subtitle">雙人本地對戰・高清寬版</div>
+
+    <div id="turn-banner" class="turn-indicator p1-active">
+        輪到 玩家 1 (PLAYER 1) 的回合
+    </div>
+
+    <div class="game-layout" id="main-layout">
+        
+        <div class="control-pane">
+            <div class="info-bar">
+                <div id="round-ui">大回合: <span id="round-txt">1 / 12</span></div>
+                <div>剩餘重擲: <span id="rolls-txt">3</span> 次</div>
+            </div>
+
+            <div style="color: var(--text-secondary); font-size: 12px; text-align: center; margin-bottom: 5px;">
+                * 點擊下方大骰子可鎖定點數不重擲
+            </div>
+
+            <div class="dice-area">
+                <div class="die-box" onclick="toggleKeep(0)">
+                    <div class="die" id="die-0"></div>
+                    <div class="keep-badge">KEEP</div>
+                </div>
+                <div class="die-box" onclick="toggleKeep(1)">
+                    <div class="die" id="die-1"></div>
+                    <div class="keep-badge">KEEP</div>
+                </div>
+                <div class="die-box" onclick="toggleKeep(2)">
+                    <div class="die" id="die-2"></div>
+                    <div class="keep-badge">KEEP</div>
+                </div>
+                <div class="die-box" onclick="toggleKeep(3)">
+                    <div class="die" id="die-3"></div>
+                    <div class="keep-badge">KEEP</div>
+                </div>
+                <div class="die-box" onclick="toggleKeep(4)">
+                    <div class="die" id="die-4"></div>
+                    <div class="keep-badge">KEEP</div>
+                </div>
+            </div>
+
+            <button id="roll-btn" class="action-btn p1-btn" onclick="rollDice()">擲骰子</button>
+        </div>
+
+        <div class="score-pane">
+            <table class="score-table">
+                <thead>
+                    <tr>
+                        <th>計分項目</th>
+                        <th style="text-align: center; color: var(--p1-color);">P1 玩家1</th>
+                        <th style="text-align: center; color: var(--p2-color);">P2 玩家2</th>
+                    </tr>
+                </thead>
+                <tbody id="score-tbody">
+                    </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <div id="game-over-modal">
+        <div class="modal-content">
+            <div id="win-title" class="modal-winner">🎉 玩家 1 獲勝！</div>
+            <div class="modal-scores">
+                <div><span style="color:var(--p1-color)">Player 1</span><br><span id="final-p1" style="font-size:24px; font-weight:bold;">0</span> 分</div>
+                <div><span style="color:var(--p2-color)">Player 2</span><br><span id="final-p2" style="font-size:24px; font-weight:bold;">0</span> 分</div>
+            </div>
+            <button class="action-btn p1-btn" onclick="restartGame()" style="width:auto; padding:12px 30px;">重新對戰</button>
+        </div>
+    </div>
+
+    <script>
+        // 生成高品質大點數的 SVG 骰子面樣式
+        function getDiceSVG(val, isKept) {
+            const dotColor = isKept ? "#ffffff" : "#1e2530";
+            const oneDotColor = "#ff4757"; // 經典大紅點
+            
+            let dots = "";
+            switch(val) {
+                case 1:
+                    dots = `<circle cx="41" cy="41" r="11" fill="${oneDotColor}"/>`;
+                    break;
+                case 2:
+                    dots = `<circle cx="23" cy="23" r="6" fill="${dotColor}"/>
+                            <circle cx="59" cy="59" r="6" fill="${dotColor}"/>`;
+                    break;
+                case 3:
+                    dots = `<circle cx="23" cy="23" r="6" fill="${dotColor}"/>
+                            <circle cx="41" cy="41" r="6" fill="${dotColor}"/>
+                            <circle cx="59" cy="59" r="6" fill="${dotColor}"/>`;
+                    break;
+                case 4:
+                    dots = `<circle cx="23" cy="23" r="6" fill="${dotColor}"/>
+                            <circle cx="23" cy="59" r="6" fill="${dotColor}"/>
+                            <circle cx="59" cy="23" r="6" fill="${dotColor}"/>
+                            <circle cx="59" cy="59" r="6" fill="${dotColor}"/>`;
+                    break;
+                case 5:
+                    dots = `<circle cx="23" cy="23" r="6" fill="${dotColor}"/>
+                            <circle cx="23" cy="59" r="6" fill="${dotColor}"/>
+                            <circle cx="41" cy="41" r="6" fill="${dotColor}"/>
+                            <circle cx="59" cy="23" r="6" fill="${dotColor}"/>
+                            <circle cx="59" cy="59" r="6" fill="${dotColor}"/>`;
+                    break;
+                case 6:
+                    dots = `<circle cx="23" cy="21" r="6" fill="${dotColor}"/>
+                            <circle cx="23" cy="41" r="6" fill="${dotColor}"/>
+                            <circle cx="23" cy="61" r="6" fill="${dotColor}"/>
+                            <circle cx="59" cy="21" r="6" fill="${dotColor}"/>
+                            <circle cx="59" cy="41" r="6" fill="${dotColor}"/>
+                            <circle cx="59" cy="61" r="6" fill="${dotColor}"/>`;
+                    break;
+            }
+            return `<svg width="100%" height="100%" viewBox="0 0 82 82" xmlns="http://www.w3.org/2000/svg">${dots}</svg>`;
+        }
+
+        const categories = [
+            { id: 'ones', name: '壹 (Ones)', desc: '只計算 1 點的總和', type: 'subtotal' },
+            { id: 'twos', name: '貳 (Twos)', desc: '只計算 2 點的總和', type: 'subtotal' },
+            { id: 'threes', name: '參 (Threes)', desc: '只計算 3 點的總和', type: 'subtotal' },
+            { id: 'fours', name: '肆 (Fours)', desc: '只計算 4 點的總和', type: 'subtotal' },
+            { id: 'fives', name: '伍 (Fives)', desc: '只計算 5 點的總和', type: 'subtotal' },
+            { id: 'sixes', name: '陸 (Sixes)', desc: '只計算 6 點的總和', type: 'subtotal' },
+            { id: 'subtotal_meta', name: '上半部小計', desc: '達 63 分以上獲獎勵 +35', type: 'meta' },
+            { id: 'bonus_meta', name: '獎勵分 (Bonus)', desc: '達標固定獲得 35 分', type: 'meta' },
+            { id: 'choice', name: '全選 (Choice)', desc: '任意 5 顆骰子點數總和', type: 'main' },
+            { id: 'four_of_a_kind', name: '四條 (4 of a Kind)', desc: '4顆相同，計全體總和', type: 'main' },
+            { id: 'full_house', name: '葫蘆 (Full House)', desc: '3同 + 2同，計全體總和', type: 'main' },
+            { id: 's_straight', name: '小順 (S. Straight)', desc: '4顆點數連續，固定 30 分', type: 'main' },
+            { id: 'l_straight', name: '大順 (L. Straight)', desc: '5顆點數連續，固定 40 分', type: 'main' },
+            { id: 'yacht', name: '快艇 (Yacht)', desc: '5顆點數皆相同，固定 50 分', type: 'main' },
+            { id: 'total_meta', name: '總得分', desc: '雙方最終勝負依據', type: 'meta' }
+        ];
+
+        let currentRound = 1;      
+        let activePlayer = 0;      
+        let rollsLeft = 3;
+        let diceValues = [1, 2, 3, 4, 5];
+        let keptDice = [false, false, false, false, false];
+        let hasRolled = false;
+        let fixedScores = [{}, {}]; 
+
+        function initGame() {
+            currentRound = 1;
+            activePlayer = 0;
+            rollsLeft = 3;
+            diceValues = [1, 2, 3, 4, 5];
+            keptDice = [false, false, false, false, false];
+            fixedScores = [{}, {}];
+            hasRolled = false;
+
+            buildScoreboard();
+            renderAllDice();
+            updateUI();
+        }
+
+        function buildScoreboard() {
+            const tbody = document.getElementById('score-tbody');
+            tbody.innerHTML = '';
+
+            categories.forEach(cat => {
+                const tr = document.createElement('tr');
+                tr.id = `row-${cat.id}`;
+                
+                if (cat.type === 'meta') {
+                    tr.className = 'score-row special-row';
+                    tr.innerHTML = `
+                        <td>
+                            <span class="category-name">${cat.name}</span>
+                            <span class="category-desc">${cat.desc}</span>
+                        </td>
+                        <td id="val-p1-${cat.id}" class="score-col p1-col">-</td>
+                        <td id="val-p2-${cat.id}" class="score-col p2-col">-</td>
+                    `;
+                } else {
+                    tr.className = 'score-row';
+                    tr.innerHTML = `
+                        <td>
+                            <span class="category-name">${cat.name}</span>
+                            <span class="category-desc">${cat.desc}</span>
+                        </td>
+                        <td id="val-p1-${cat.id}" class="score-col p1-col clickable" onclick="selectCategory('${cat.id}', 0)">-</td>
+                        <td id="val-p2-${cat.id}" class="score-col p2-col clickable" onclick="selectCategory('${cat.id}', 1)">-</td>
+                    `;
+                }
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderAllDice() {
+            for (let i = 0; i < 5; i++) {
+                const dieEl = document.getElementById(`die-${i}`);
+                dieEl.innerHTML = getDiceSVG(diceValues[i], keptDice[i]);
+            }
+        }
+
+        function rollDice() {
+            if (rollsLeft <= 0) return;
+
+            hasRolled = true;
+            rollsLeft--;
+
+            for (let i = 0; i < 5; i++) {
+                if (!keptDice[i]) {
+                    diceValues[i] = Math.floor(Math.random() * 6) + 1;
+                }
+            }
+
+            let tick = 0;
+            const interval = setInterval(() => {
+                for (let i = 0; i < 5; i++) {
+                    if (!keptDice[i]) {
+                        const randomVal = Math.floor(Math.random() * 6) + 1;
+                        document.getElementById(`die-${i}`).innerHTML = getDiceSVG(randomVal, keptDice[i]);
+                    }
+                }
+                tick++;
+                if (tick > 6) {
+                    clearInterval(interval);
+                    renderAllDice(); 
+                    calculatePreviews();
+                }
+            }, 60);
+
+            updateUI();
+        }
+
+        function toggleKeep(index) {
+            if (!hasRolled || rollsLeft === 0 && !hasRolled) return;
+            if (rollsLeft === 3) return; 
+
+            keptDice[index] = !keptDice[index];
+            const dieBox = document.getElementsByClassName('die-box')[index];
+            
+            if (keptDice[index]) {
+                dieBox.classList.add('kept');
+            } else {
+                dieBox.classList.remove('kept');
+            }
+            renderAllDice();
+        }
+
+        function calculatePreviews() {
+            if (!hasRolled) return;
+
+            const counts = Array(7).fill(0);
+            let sumAll = 0;
+            diceValues.forEach(v => {
+                counts[v]++;
+                sumAll += v;
+            });
+
+            const uniqueValues = [...new Set(diceValues)].sort().join('');
+
+            categories.forEach(cat => {
+                if (cat.type === 'meta') return;
+                if (fixedScores[activePlayer][cat.id] !== undefined) return;
+
+                let previewValue = 0;
+                switch (cat.id) {
+                    case 'ones':   previewValue = counts[1] * 1; break;
+                    case 'twos':   previewValue = counts[2] * 2; break;
+                    case 'threes': previewValue = counts[3] * 3; break;
+                    case 'fours':  previewValue = counts[4] * 4; break;
+                    case 'fives':  previewValue = counts[5] * 5; break;
+                    case 'sixes':  previewValue = counts[6] * 6; break;
+                    case 'choice': previewValue = sumAll; break;
+                    case 'four_of_a_kind':
+                        if (counts.some(c => c >= 4)) previewValue = sumAll;
+                        break;
+                    case 'full_house':
+                        if ((counts.includes(3) && counts.includes(2)) || counts.includes(5)) previewValue = sumAll;
+                        break;
+                    case 's_straight':
+                        if (/1234|2345|3456/.test(uniqueValues)) previewValue = 30;
+                        break;
+                    case 'l_straight':
+                        if (/12345|23456/.test(uniqueValues)) previewValue = 40;
+                        break;
+                    case 'yacht':
+                        if (counts.includes(5)) previewValue = 50;
+                        break;
+                }
+
+                const suffix = activePlayer === 0 ? 'p1' : 'p2';
+                const cell = document.getElementById(`val-${suffix}-${cat.id}`);
+                cell.innerText = previewValue;
+                cell.className = `score-col ${suffix}-col clickable preview-${suffix}`;
+            });
+        }
+
+        function selectCategory(catId, pIdx) {
+            if (pIdx !== activePlayer) return; 
+            if (!hasRolled) return; 
+            if (fixedScores[activePlayer][catId] !== undefined) return;
+
+            const suffix = activePlayer === 0 ? 'p1' : 'p2';
+            const cell = document.getElementById(`val-${suffix}-${catId}`);
+            const scoreVal = parseInt(cell.innerText) || 0;
+
+            fixedScores[activePlayer][catId] = scoreVal;
+            cell.className = `score-col ${suffix}-col fixed-${suffix}`;
+            cell.innerText = scoreVal;
+
+            recalculateMetaScores(activePlayer);
+            switchPlayerTurn();
+        }
+
+        function recalculateMetaScores(pIdx) {
+            const suffix = pIdx === 0 ? 'p1' : 'p2';
+            const pScores = fixedScores[pIdx];
+
+            let subtotal = 0;
+            const subtotalIds = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
+            subtotalIds.forEach(id => {
+                if (pScores[id] !== undefined) subtotal += pScores[id];
+            });
+            document.getElementById(`val-${suffix}-subtotal_meta`).innerText = `${subtotal} / 63`;
+
+            let bonus = 0;
+            if (subtotal >= 63) {
+                bonus = 35;
+                document.getElementById(`val-${suffix}-bonus_meta`).innerText = `+35`;
+            } else {
+                document.getElementById(`val-${suffix}-bonus_meta`).innerText = `0`;
+            }
+            pScores['bonus_meta'] = bonus;
+
+            let total = bonus;
+            categories.forEach(cat => {
+                if (cat.type !== 'meta' && pScores[cat.id] !== undefined) {
+                    total += pScores[cat.id];
+                }
+            });
+            document.getElementById(`val-${suffix}-total_meta`).innerText = total;
+        }
+
+        function switchPlayerTurn() {
+            categories.forEach(cat => {
+                if (cat.type !== 'meta' && fixedScores[activePlayer][cat.id] === undefined) {
+                    const suffix = activePlayer === 0 ? 'p1' : 'p2';
+                    document.getElementById(`val-${suffix}-${cat.id}`).innerText = '-';
+                    document.getElementById(`val-${suffix}-${cat.id}`).className = `score-col ${suffix}-col clickable`;
+                }
+            });
+
+            if (activePlayer === 0) {
+                activePlayer = 1; 
+            } else {
+                activePlayer = 0; 
+                currentRound++;   
+            }
+
+            if (currentRound > 12) {
+                endGame();
+                return;
+            }
+
+            rollsLeft = 3;
+            hasRolled = false;
+            keptDice = [false, false, false, false, false];
+
+            const dieBoxes = document.getElementsByClassName('die-box');
+            for(let i=0; i<5; i++) {
+                dieBoxes[i].classList.remove('kept');
+            }
+
+            renderAllDice();
+            updateUI();
+        }
+
+        function updateUI() {
+            const banner = document.getElementById('turn-banner');
+            const rollBtn = document.getElementById('roll-btn');
+            const layout = document.getElementById('main-layout');
+
+            document.getElementById('round-txt').innerText = `${currentRound} / 12`;
+            document.getElementById('rolls-txt').innerText = rollsLeft;
+
+            if (activePlayer === 0) {
+                banner.innerText = "🎮 當前回合： 玩家 1 (PLAYER 1) ── 請擲骰";
+                banner.className = "turn-indicator p1-active";
+                layout.className = "game-layout p1-turn-active";
+                rollBtn.className = "action-btn p1-btn";
+                rollBtn.innerText = `玩家 1 擲骰 (剩 ${rollsLeft} 次)`;
+            } else {
+                banner.innerText = "🎮 當前回合： 玩家 2 (PLAYER 2) ── 請擲骰";
+                banner.className = "turn-indicator p2-active";
+                layout.className = "game-layout p2-turn-active";
+                rollBtn.className = "action-btn p2-btn";
+                rollBtn.innerText = `玩家 2 擲骰 (剩 ${rollsLeft} 次)`;
+            }
+
+            if (rollsLeft === 0) {
+                rollBtn.disabled = true;
+                rollBtn.innerText = "重擲次數已滿，請在右方點擊格子填分";
+            } else {
+                rollBtn.disabled = false;
+            }
+        }
+
+        function endGame() {
+            const p1Total = parseInt(document.getElementById('val-p1-total_meta').innerText) || 0;
+            const p2Total = parseInt(document.getElementById('val-p2-total_meta').innerText) || 0;
+
+            document.getElementById('final-p1').innerText = p1Total;
+            document.getElementById('final-p2').innerText = p2Total;
+
+            const winTitle = document.getElementById('win-title');
+            if (p1Total > p2Total) {
+                winTitle.innerHTML = "🎉 恭喜 玩家 1 贏得勝利！";
+                winTitle.style.color = "var(--p1-color)";
+            } else if (p2Total > p1Total) {
+                winTitle.innerHTML = "🎉 恭喜 玩家 2 贏得勝利！";
+                winTitle.style.color = "var(--p2-color)";
+            } else {
+                winTitle.innerHTML = "🤝 雙方不分伯仲，平手！";
+                winTitle.style.color = "#fff";
+            }
+
+            document.getElementById('game-over-modal').style.display = 'flex';
+        }
+
+        function restartGame() {
+            document.getElementById('game-over-modal').style.display = 'none';
+            initGame();
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
